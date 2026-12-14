@@ -1,0 +1,207 @@
+# Workout Tracker · Antrenman Takip
+
+A simple, mobile-first **Progressive Web App** for tracking workouts (with progressive overload across a mesocycle) and body weight (with weekly calorie auto-adjust). Install it on your iPhone home screen and it works like a native app, offline. All data stays on your device. AI features are optional and use **your own** API key.
+
+[Türkçe açıklama aşağıda ↓](#türkçe)
+
+<p>
+  <img src="docs/screenshots/training.png" width="230" alt="Training screen" />
+  <img src="docs/screenshots/workout.png" width="230" alt="Logging a workout" />
+  <img src="docs/screenshots/weight.png" width="230" alt="Body weight screen" />
+</p>
+
+## Features
+
+- **Training programs (mesocycles)** – training days with exercises, 2–8 weeks (4–5 is typical). A ready-made push/pull/legs example is included.
+- **Fast set logging** – kg, reps and optional RIR per set, big touch targets, add/remove sets. One tap on ✓ logs the target. Your last performance is shown for every exercise.
+- **Progressive overload**
+  - *Volume:* each exercise has a week-1 set count and a last-week set count. The sets rise step by step in between, e.g. 2 → 3 → 3 → 4.
+  - *Intensity:* the target RIR (reps in reserve) goes from 3 in week 1 to 0 in the last week.
+  - *Load:* this uses "double progression". Add reps until every set reaches the top of the rep range, then add 2.5 kg (1 kg under 20 kg) and start again at the bottom of the range.
+  - *With an AI key:* "Adjust targets with AI" reads your recent sessions and sets today's sets, weight and reps.
+- **End-of-program review with voice** – say what should change ("swap bench for incline, more back volume").
+  - Speech is transcribed by the browser (Web Speech API). If that's blocked, for example in iPhone home-screen apps, the app records audio and sends it to your provider's `/audio/transcriptions` endpoint. A text box is always there too.
+  - The AI then builds the next program. You review it, accept it, and can still edit it before starting.
+- **Body weight** – one weigh-in per day, a chart, and a smoothed trend (the average of the last 7 days). Shows the change per week and since the start.
+- **Goal and calories** – choose cut, maintain or bulk and a daily calorie target. Once a week the target is adjusted automatically:
+  - cut: losing less than 0.2 kg/week → −150 kcal (losing more than 1 kg/week → +150)
+  - bulk: gaining less than 0.1 kg/week → +150 kcal (gaining more than 0.5 kg/week → −150)
+  - maintain: moving more than 0.25 kg/week either way → corrected by 150 kcal
+- **"Nasıl gidiyor?" (How is it going?)** – the last 7 days compared with the 7 days before:
+  - workouts, sets, volume, the exercises you got stronger or weaker in, and the weight trend vs. your goal
+  - simple rule-based tips, plus an optional AI check-in
+- **Turkish (default) and English**; automatic dark mode.
+- **Local data and backups** – everything is stored in IndexedDB on the device. You can export to and import from a JSON file, and the backup never contains your API key.
+
+**Without an API key everything still works.** Each AI feature falls back to its simple rule: the progression above, the rule-based tips, and copying the current program as a starting point for the next one.
+
+## Prior art
+
+Before building this I checked existing open-source options:
+
+- [Liftosaur](https://github.com/astashov/liftosaur), [OpenGym](https://github.com/DuarteSantos8/openGym) and [MyFit](https://github.com/WhyAsh5114/MyFit) are good projects, but they are AGPL-3.0, which doesn't fit an MIT project. They also need a server or Docker, or use their own scripting language.
+- [Repstack](https://github.com/wulfland/Repstack) is MIT but early-stage.
+
+None of them had AI program generation, the voice review, calorie auto-adjust or a Turkish UI. So this app was built from scratch with Vite, React and TypeScript.
+
+## Run it locally
+
+Requires Node.js 22.12 or newer.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # unit tests for the progression and weight rules
+npm run build      # production build in dist/ (includes manifest + service worker)
+npm run preview    # serve the production build at http://localhost:4173
+```
+
+## Add your own AI key (optional)
+
+1. Open the app → **Ayarlar / Settings** → **AI provider**.
+2. Tap a preset, or fill in any **OpenAI-compatible** API:
+
+   | Provider   | Base URL                       | Example model       |
+   |------------|--------------------------------|---------------------|
+   | OpenAI     | `https://api.openai.com/v1`    | `gpt-5-mini`        |
+   | Anthropic  | `https://api.anthropic.com/v1` | `claude-haiku-5-5`  |
+   | xAI        | `https://api.x.ai/v1`          | `grok-4`            |
+   | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-5-mini` |
+
+   Model names change often, so check your provider's docs.
+3. Paste your API key and tap **Test connection**.
+
+How the key is handled:
+
+- It is stored **only in this browser's localStorage** on your device.
+- It is sent only to the base URL you entered.
+- It is never written to the repo, to the build, or to exported backups.
+
+Requirements and limits:
+
+- The provider must accept requests from a browser (CORS). OpenAI and OpenRouter do. For Anthropic, the app adds the required `anthropic-dangerous-direct-browser-access` header automatically.
+- Voice transcription needs an `/audio/transcriptions` endpoint (OpenAI: `whisper-1` or `gpt-4o-mini-transcribe`). If your provider has none, the browser's speech recognition or the text box still work.
+- Anyone with access to your unlocked phone could read the key from the browser storage. Use a key with a low spending limit.
+
+## Deploy (to open it on your iPhone)
+
+The app is fully static and needs HTTPS for the service worker and the microphone. Both options below are free.
+
+### GitHub Pages
+
+1. Push this repo to GitHub.
+2. In the repo, go to **Settings → Pages → Source** and choose **GitHub Actions**.
+3. Every push to `main` now runs `.github/workflows/deploy.yml`. The app is then available at `https://<user>.github.io/<repo>/`.
+
+The build uses relative paths and hash routing (`#/weight`), so it works in a sub-folder without extra config.
+
+### Vercel
+
+Import the repo at [vercel.com/new](https://vercel.com/new) and keep the detected **Vite** settings (build `npm run build`, output `dist`). Or deploy from the terminal:
+
+```bash
+npx vercel --prod
+```
+
+### Install on iPhone
+
+1. Open the deployed URL in **Safari**.
+2. Tap **Share → Add to Home Screen**.
+3. Launch the app from the home screen. It runs full-screen and works offline.
+
+## How it's built
+
+| File | What it does |
+|------|--------------|
+| `src/db.ts` | Data types and the IndexedDB tables (Dexie) |
+| `src/progression.ts` | Sets per week, target RIR, double progression, estimated 1RM |
+| `src/weight.ts` | 7-day trend, weekly change, calorie rules and the weekly check |
+| `src/training.ts` | Opening a workout with targets, history lookup, example program |
+| `src/analysis.ts` | Weekly stats, rule-based tips, program progress |
+| `src/ai.ts` | Minimal client for OpenAI-compatible chat and transcription APIs |
+| `src/coach.ts` | All AI prompts, with their replies validated |
+| `src/settings.tsx`, `src/i18n.ts` | Settings (localStorage) and Turkish/English texts |
+| `src/pages/*` | Training, program editor, workout, review, weight, analysis, settings |
+
+Libraries: React, React Router, Dexie (+ `dexie-react-hooks`, `dexie-export-import`), Immer, Recharts, and `vite-plugin-pwa` (Workbox).
+
+## Privacy
+
+- No backend, no analytics, no tracking.
+- Your data never leaves the device, except for the AI requests you trigger yourself. Those go to the provider you configured and contain your training and weight summaries.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+## Türkçe
+
+iPhone ana ekranına eklenebilen, sade bir **antrenman ve kilo takip uygulaması** (PWA). Program boyunca kademeli yüklenme yapar ve kaloriyi her hafta otomatik ayarlar. Tüm veriler telefonunda kalır. AI özellikleri isteğe bağlıdır ve **kendi** API anahtarınla çalışır.
+
+### Özellikler
+
+- **Antrenman programları (mezosiklus):** günler ve egzersizlerden oluşur, 2–8 hafta sürebilir (genelde 4–5). Hazır bir push/pull/legs örneği var.
+- **Hızlı set girişi:** her set için kg, tekrar ve isteğe bağlı RIR. Butonlar büyük, set eklenip çıkarılabilir. ✓'ye tek dokunuş hedefi kaydeder. Her egzersizde bir önceki performansın görünür.
+- **Kademeli yüklenme**
+  - *Hacim:* her egzersizin bir 1. hafta set sayısı ve bir son hafta set sayısı var. Aradaki haftalarda set sayısı adım adım artar (ör. 2 → 3 → 3 → 4).
+  - *Yoğunluk:* hedef RIR 1. haftada 3'tür ve son haftada 0'a iner.
+  - *Ağırlık:* "çift progresyon" kullanılır. Önce tüm setlerde tekrar aralığının üst sınırına ulaşırsın. Sonra ağırlık 2,5 kg artar (20 kg altındaysa 1 kg) ve tekrarlar aralığın alt sınırından yeniden başlar.
+  - *AI anahtarı varsa:* "AI ile hedefleri ayarla" son antrenmanlarına bakar ve bugünün set, ağırlık ve tekrar hedeflerini belirler.
+- **Program sonu sesli değerlendirme:** neyi değiştirmek istediğini söylersin ("bench yerine incline, daha fazla sırt").
+  - Konuşmayı tarayıcı yazıya çevirir. Bu engelliyse (iPhone ana ekran uygulamalarında olabiliyor) uygulama sesi kaydeder ve AI sağlayıcının ses → yazı servisine gönderir. Yazı kutusu her zaman kullanılabilir.
+  - Ardından AI yeni programı hazırlar. Programı inceleyip kabul edersin, başlatmadan önce yine düzenleyebilirsin.
+- **Kilo takibi:** günde bir tartı kaydı, grafik ve yumuşatılmış trend (son 7 günün ortalaması). Haftalık değişimi ve başlangıçtan beri değişimi gösterir.
+- **Hedef ve kalori:** yağ yakma, koruma veya kas kazanma seçip günlük kalori hedefi girersin. Hedef haftada bir otomatik ayarlanır:
+  - yağ yakmada haftada 0,2 kg'dan az veriyorsan −150 kcal (1 kg'dan hızlı veriyorsan +150)
+  - kas kazanmada haftada 0,1 kg'dan az alıyorsan +150 kcal (0,5 kg'dan hızlı alıyorsan −150)
+  - korumada kilo haftada 0,25 kg'dan fazla oynarsa 150 kcal düzeltme yapılır
+- **"Nasıl gidiyor?":** son 7 günü önceki 7 günle karşılaştırır.
+  - antrenman, set ve hacim sayıları, güçlendiğin ya da zayıfladığın egzersizler, hedefine göre kilo trendi
+  - basit kurallarla öneriler, isteğe bağlı AI değerlendirmesi
+- **Türkçe (varsayılan) ve İngilizce;** telefonun karanlık moduna otomatik uyum.
+- **Yerel veri ve yedek:** tüm veriler cihazdaki IndexedDB'de durur. JSON dosyasına yedek alıp geri yükleyebilirsin. Yedekte API anahtarı bulunmaz.
+
+**API anahtarı olmadan da her şey çalışır.** Her AI özelliği kendi basit kuralına döner: yukarıdaki progresyon kuralları, kural tabanlı öneriler ve yeni program için mevcut programın kopyası.
+
+### Kurulum
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # dist/ klasörüne üretim derlemesi
+```
+
+### Kendi AI anahtarını ekle
+
+1. Uygulamada **Ayarlar → AI sağlayıcı** bölümünü aç.
+2. Hazır seçeneklerden birine dokun (OpenAI, Anthropic, xAI, OpenRouter) ya da OpenAI uyumlu herhangi bir API'nin adresini ve model adını yaz.
+3. Anahtarını yapıştır ve **Bağlantıyı test et**'e dokun.
+
+Anahtarın güvenliği:
+
+- Anahtar **sadece telefonundaki tarayıcı depolamasında** saklanır.
+- Yalnızca senin girdiğin API adresine gönderilir.
+- Kod deposuna, derlemeye ya da yedek dosyasına asla girmez.
+- Harcama limiti düşük bir anahtar kullanman önerilir.
+
+### iPhone'da açmak için yayınla
+
+**GitHub Pages:**
+
+1. Depoyu GitHub'a gönder.
+2. Depoda **Settings → Pages → Source** altında **GitHub Actions**'ı seç.
+3. `main` dalına her gönderimde uygulama `https://<kullanıcı>.github.io/<depo>/` adresinde yayınlanır.
+
+**Vercel:** depoyu [vercel.com/new](https://vercel.com/new) üzerinden içe aktar. Vite ayarları otomatik algılanır.
+
+**iPhone'a kurulum:**
+
+1. Adresi **Safari**'de aç.
+2. **Paylaş → Ana Ekrana Ekle**'ye dokun.
+3. Uygulamayı ana ekrandan aç. Tam ekran ve çevrimdışı çalışır.
+
+### Lisans
+
+[MIT](LICENSE)
