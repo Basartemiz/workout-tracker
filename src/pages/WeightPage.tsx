@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts'
 import { NumberInput } from '../components/NumberInput'
 import { signed, Stat } from '../components/Stat'
 import { db, today, type Goal, type Nutrition } from '../db'
@@ -79,7 +79,7 @@ function WeightChart({ points }: { points: TrendPoint[] }) {
   return (
     <div className="card chart">
       <ResponsiveContainer width="100%" height={220}>
-        <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+        <ComposedChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
           <CartesianGrid vertical={false} stroke="#6b728033" />
           <XAxis dataKey="date" tickFormatter={(date: string) => date.slice(5)} tick={{ fontSize: 12, fill: 'currentColor' }} />
           <YAxis
@@ -88,10 +88,10 @@ function WeightChart({ points }: { points: TrendPoint[] }) {
             tick={{ fontSize: 12, fill: 'currentColor' }}
           />
           <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8 }} />
-          <Legend />
-          <Line name={t('daily')} dataKey="kg" stroke="none" dot={{ r: 4, fill: '#6b7280', stroke: 'none' }} isAnimationActive={false} />
+          <Legend formatter={(name: string) => <span style={{ color: 'var(--text)' }}>{name}</span>} />
+          <Scatter name={t('daily')} dataKey="kg" fill="#6b7280" isAnimationActive={false} />
           <Line name={t('trend')} dataKey="trend" stroke="#16a34a" strokeWidth={2} dot={false} isAnimationActive={false} />
-        </LineChart>
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   )
