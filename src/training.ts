@@ -47,15 +47,21 @@ export async function findOrCreateSession(program: Program, week: number, dayInd
   return (await db.sessions.add({ programId: program.id!, week, dayIndex, date: new Date().toISOString(), finished: false, exercises }))!
 }
 
-/** The first (week, day) in the program that has no finished session yet, or null when the program is complete. */
+/**
+ * The next workout: the one after the furthest finished workout in program order (week by week, day by day),
+ * or null when the program's last workout is finished. Days skipped before it stay skipped, so after a missed
+ * day the app moves on instead of sending you back. (Weeks count from 1, dayIndex from 0.)
+ */
 export function nextWorkout(program: Program, sessions: Session[]) {
-  for (let week = 1; week <= program.weeks; week++) {
-    for (let dayIndex = 0; dayIndex < program.days.length; dayIndex++) {
-      const done = sessions.some((s) => s.week === week && s.dayIndex === dayIndex && s.finished)
-      if (!done) return { week, dayIndex }
-    }
-  }
-  return null
+  // Every workout of the program in order: week 1 day 1, week 1 day 2, ..., week 2 day 1, ...
+  const workouts = Array.from({ length: program.weeks * program.days.length }, (_, i) => ({
+    week: Math.floor(i / program.days.length) + 1,
+    dayIndex: i % program.days.length,
+  }))
+  const lastFinished = workouts.findLastIndex(({ week, dayIndex }) =>
+    sessions.some((s) => s.week === week && s.dayIndex === dayIndex && s.finished),
+  )
+  return workouts[lastFinished + 1] ?? null // findLastIndex gives -1 when nothing is finished yet: then the first workout
 }
 
 /** Makes this program the active one (only one program is active at a time). */
