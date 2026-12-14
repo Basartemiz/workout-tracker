@@ -1,0 +1,409 @@
+/* Light colours by default; dark colours when the phone is in dark mode. */
+:root {
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --accent: #16a34a;
+  --accent-text: #ffffff;
+  --danger: #dc2626;
+  --done: #dcfce7;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f17;
+    --card: #161b26;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2a3242;
+    --done: #14532d;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Inputs use 17px+ text so iOS Safari does not zoom in when they are tapped. */
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  font-size: 17px;
+  color: inherit;
+}
+
+input,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+textarea {
+  margin: 8px 0;
+}
+
+input[type='date'] {
+  width: auto;
+}
+
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 28px;
+  margin: 8px 0 12px;
+}
+
+h2 {
+  font-size: 19px;
+  margin: 16px 0 8px;
+}
+
+.card h2 {
+  margin-top: 0;
+}
+
+/* Page layout: content scrolls, tab bar is fixed at the bottom (above the iPhone home indicator). */
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 96px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tabbar a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabbar a span {
+  font-size: 22px;
+}
+
+.tabbar a.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.row.wrap {
+  flex-wrap: wrap;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 14px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* Buttons: at least 44px tall, the size Apple recommends for touch targets. */
+.btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+}
+
+.btn.small {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+}
+
+.btn.big {
+  min-height: 60px;
+  font-size: 19px;
+  font-weight: 600;
+  width: 100%;
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.btn.danger-text {
+  color: var(--danger);
+  background: none;
+  border: none;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.field input {
+  color: var(--text);
+}
+
+.segmented {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.segmented button {
+  flex: 1;
+  min-height: 48px;
+  border: none;
+  background: var(--card);
+}
+
+.segmented button.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* Program grid: weeks × days */
+.grid {
+  width: 100%;
+  table-layout: fixed; /* equal-width day columns */
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.grid thead th:first-child {
+  width: 40px; /* the week-label column */
+}
+
+.grid th {
+  color: var(--muted);
+  font-weight: 500;
+  padding: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid td {
+  padding: 3px;
+}
+
+.cell {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.cell.started {
+  border-color: var(--accent);
+}
+
+.cell.done {
+  background: var(--done);
+  border-color: var(--accent);
+}
+
+/* Set logging rows: #, kg, reps, RIR, tick */
+.set-row {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr 0.7fr 52px;
+  gap: 6px;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+}
+
+.set-row input {
+  text-align: center;
+  min-height: 48px;
+  font-size: 19px;
+  padding: 4px;
+}
+
+.set-row.header {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.set-row.done {
+  background: var(--done);
+}
+
+.check {
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 22px;
+}
+
+.set-row.done .check {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+/* Program editor */
+.exercise-edit {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+input.tiny {
+  width: 48px;
+  min-width: 48px;
+  text-align: center;
+  padding: 4px;
+}
+
+.day-name {
+  font-weight: 600;
+}
+
+.stepper-value {
+  min-width: 90px;
+  text-align: center;
+}
+
+.sticky-actions {
+  position: sticky;
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  background: var(--bg);
+  padding: 8px 0;
+}
+
+/* Stats */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.big-input {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.list-row {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.chart {
+  color: var(--muted);
+  padding: 8px 4px;
+}
+
+.ai-text {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.5;
+}
