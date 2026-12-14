@@ -1,0 +1,111 @@
+import { db, localDate, type Program, type Session, type SetLog } from './db'
+import { setsForWeek, suggestNext } from './progression'
+import type { T } from './settings'
+
+const sameExercise = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** The most recent performances of an exercise (newest first), from any program. */
+export async function history(exerciseName: string, limit: number, excludeSessionId?: number) {
+  const sessions = await db.sessions.orderBy('date').reverse().toArray()
+  const result: { date: string; sets: SetLog[] }[] = []
+  for (const session of sessions) {
+    if (session.id === excludeSessionId) continue
+    const exercise = session.exercises.find((e) => sameExercise(e.name, exerciseName))
+    const doneSets = exercise?.sets.filter((set) => set.done) ?? []
+    if (doneSets.length > 0) result.push({ date: localDate(session.date), sets: doneSets })
+    if (result.length === limit) break
+  }
+  return result
+}
+
+/** Opens the session for (week, day), creating it with progressive-overload targets if it does not exist yet. */
+export async function openSession(program: Program, week: number, dayIndex: number, t: T): Promise<number> {
+  const sessions = await db.sessions.where({ programId: program.id }).toArray()
+  const existing = sessions.find((s) => s.week === week && s.dayIndex === dayIndex)
+  if (existing) return existing.id!
+
+  const exercises = await Promise.all(
+    program.days[dayIndex].exercises.map(async (exercise) => {
+      const previous = (await history(exercise.name, 1))[0]?.sets ?? []
+      const target = suggestNext(previous, exercise.repMin, exercise.repMax)
+      const setCount = setsForWeek(exercise, week, program.weeks)
+      return {
+        name: exercise.name,
+        repMin: exercise.repMin,
+        repMax: exercise.repMax,
+        targetWeight: target.weight,
+        targetReps: target.reps,
+        note: t(`reason_${target.reason}`, { reps: target.reps, weight: target.weight ?? '' }),
+        previous,
+        sets: Array.from({ length: setCount }, () => ({ weight: target.weight, reps: null, rir: null, done: false })),
+      }
+    }),
+  )
+  return (await db.sessions.add({ programId: program.id!, week, dayIndex, date: new Date().toISOString(), finished: false, exercises }))!
+}
+
+/** The first (week, day) in the program that has no finished session yet, or null when the program is complete. */
+export function nextWorkout(program: Program, sessions: Session[]) {
+  for (let week = 1; week <= program.weeks; week++) {
+    for (let dayIndex = 0; dayIndex < program.days.length; dayIndex++) {
+      const done = sessions.some((s) => s.week === week && s.dayIndex === dayIndex && s.finished)
+      if (!done) return { week, dayIndex }
+    }
+  }
+  return null
+}
+
+/** Makes this program the active one (only one program is active at a time). */
+export async function startProgram(id: number) {
+  await db.programs.where({ status: 'active' }).modify({ status: 'done' })
+  await db.programs.update(id, { status: 'active' })
+}
+
+/** A ready-made push/pull/legs program so you can start right away. */
+export function exampleProgram(): Program {
+  const exercise = (name: string, startSets: number, maxSets: number, repMin: number, repMax: number) => ({
+    name,
+    startSets,
+    maxSets,
+    repMin,
+    repMax,
+  })
+  return {
+    name: 'Push / Pull / Legs',
+    weeks: 5,
+    status: 'draft',
+    createdAt: new Date().toISOString(),
+    days: [
+      {
+        name: 'Push',
+        exercises: [
+          exercise('Bench Press', 3, 5, 6, 10),
+          exercise('Overhead Press', 2, 4, 8, 12),
+          exercise('Incline Dumbbell Press', 2, 4, 8, 12),
+          exercise('Lateral Raise', 2, 5, 12, 20),
+          exercise('Triceps Pushdown', 2, 4, 10, 15),
+        ],
+      },
+      {
+        name: 'Pull',
+        exercises: [
+          exercise('Lat Pulldown', 3, 5, 8, 12),
+          exercise('Barbell Row', 3, 5, 6, 10),
+          exercise('Seated Cable Row', 2, 4, 10, 15),
+          exercise('Face Pull', 2, 4, 12, 20),
+          exercise('Biceps Curl', 2, 4, 8, 12),
+        ],
+      },
+      {
+        name: 'Legs',
+        exercises: [
+          exercise('Squat', 3, 5, 5, 8),
+          exercise('Romanian Deadlift', 2, 4, 8, 12),
+          exercise('Leg Press', 2, 4, 10, 15),
+          exercise('Leg Curl', 2, 4, 10, 15),
+          exercise('Calf Raise', 2, 5, 10, 20),
+        ],
+      },
+    ],
+  }
+}
