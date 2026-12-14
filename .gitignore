@@ -18,3 +18,9 @@ coverage
 !.vscode/extensions.json
 .idea
 .DS_Store
+
+# Local agent/task notes and run logs
+.claude-task*.md
+.claude-run.log
+.claude-publish.log
+.dev.log
