@@ -2,6 +2,8 @@
 
 A simple, mobile-first **Progressive Web App** for tracking workouts (with progressive overload across a mesocycle) and body weight (with weekly calorie auto-adjust). Install it on your iPhone home screen and it works like a native app, offline. All data stays on your device. AI features are optional and use **your own** API key.
 
+**Live app:** [https://basartemiz.github.io/workout-tracker/](https://basartemiz.github.io/workout-tracker/) (open it in Safari on your iPhone, then *Share → Add to Home Screen*)
+
 [Türkçe açıklama aşağıda ↓](#türkçe)
 
 <p>
@@ -93,7 +95,7 @@ The app is fully static and needs HTTPS for the service worker and the microphon
 2. In the repo, go to **Settings → Pages → Source** and choose **GitHub Actions**.
 3. Every push to `main` now runs `.github/workflows/deploy.yml`. The app is then available at `https://<user>.github.io/<repo>/`.
 
-The build uses relative paths and hash routing (`#/weight`), so it works in a sub-folder without extra config.
+The build uses relative paths and hash routing (`#/weight`), so it works in a sub-folder without extra config. This repo itself is deployed this way at [https://basartemiz.github.io/workout-tracker/](https://basartemiz.github.io/workout-tracker/).
 
 ### Vercel
 
@@ -139,6 +141,8 @@ Libraries: React, React Router, Dexie (+ `dexie-react-hooks`, `dexie-export-impo
 ## Türkçe
 
 iPhone ana ekranına eklenebilen, sade bir **antrenman ve kilo takip uygulaması** (PWA). Program boyunca kademeli yüklenme yapar ve kaloriyi her hafta otomatik ayarlar. Tüm veriler telefonunda kalır. AI özellikleri isteğe bağlıdır ve **kendi** API anahtarınla çalışır.
+
+**Canlı uygulama:** [https://basartemiz.github.io/workout-tracker/](https://basartemiz.github.io/workout-tracker/)
 
 ### Özellikler
 
