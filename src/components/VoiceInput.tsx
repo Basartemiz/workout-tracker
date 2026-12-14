@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { hasAiKey, transcribe } from '../ai'
+import { canTranscribe, transcribe } from '../ai'
 import { useSettings, useT } from '../settings'
 
 // The browser's built-in speech recognition (Safari and Chrome only offer it with a "webkit" prefix).
@@ -8,8 +8,8 @@ import { useSettings, useT } from '../settings'
 const SpeechRecognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
 
 /**
- * Microphone button. Uses the browser's speech recognition when it works; otherwise records audio
- * and sends it to the AI provider for transcription. Each recognised piece of text is passed to onText.
+ * Microphone button. Uses the browser's speech recognition when it works; otherwise records audio and sends it
+ * to the AI provider for transcription (if the provider can). Each recognised piece of text is passed to onText.
  */
 export function VoiceInput({ onText }: { onText: (text: string) => void }) {
   const t = useT()
@@ -33,7 +33,7 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
     recognition.onerror = (event: { error: string }) => {
       if (event.error === 'aborted') return // we stopped it ourselves
       // Speech recognition is often blocked in home-screen apps on iPhone: fall back to recording.
-      if (event.error !== 'no-speech' && hasAiKey()) recordAndTranscribe()
+      if (event.error !== 'no-speech' && canTranscribe()) recordAndTranscribe()
       else setError(t('voiceError', { error: event.error }))
     }
     const stopRecognition = () => recognition.stop()
@@ -74,7 +74,7 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
   function start() {
     setError('')
     if (SpeechRecognition) listenWithBrowser()
-    else if (hasAiKey()) recordAndTranscribe()
+    else if (canTranscribe()) recordAndTranscribe()
     else setError(t('voiceUnavailable'))
   }
 

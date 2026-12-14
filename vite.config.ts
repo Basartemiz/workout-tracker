@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
-        name: 'Antrenman Takip',
+        name: 'Antrenman',
         short_name: 'Antrenman',
         description: 'Workout, progressive overload and body-weight tracker',
         lang: 'tr',

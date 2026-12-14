@@ -22,7 +22,7 @@ A simple, mobile-first **Progressive Web App** for tracking workouts (with progr
   - *Load:* this uses "double progression". Add reps until every set reaches the top of the rep range, then add 2.5 kg (1 kg under 20 kg) and start again at the bottom of the range.
   - *With an AI key:* "Adjust targets with AI" reads your recent sessions and sets today's sets, weight and reps.
 - **End-of-program review with voice** – say what should change ("swap bench for incline, more back volume").
-  - Speech is transcribed by the browser (Web Speech API). If that's blocked, for example in iPhone home-screen apps, the app records audio and sends it to your provider's `/audio/transcriptions` endpoint. A text box is always there too.
+  - Speech is transcribed by the browser (Web Speech API). If that's blocked, for example in iPhone home-screen apps, the app records audio and sends it to your provider's `/audio/transcriptions` endpoint (OpenAI-compatible providers only; Anthropic has none). A text box is always there too.
   - The AI then builds the next program. You review it, accept it, and can still edit it before starting.
 - **Body weight** – one weigh-in per day, a chart, and a smoothed trend (the average of the last 7 days). Shows the change per week and since the start.
 - **Goal and calories** – choose cut, maintain or bulk and a daily calorie target. Once a week the target is adjusted automatically:
@@ -33,7 +33,7 @@ A simple, mobile-first **Progressive Web App** for tracking workouts (with progr
   - workouts, sets, volume, the exercises you got stronger or weaker in, and the weight trend vs. your goal
   - simple rule-based tips, plus an optional AI check-in
 - **Turkish (default) and English**; automatic dark mode.
-- **Local data and backups** – everything is stored in IndexedDB on the device. You can export to and import from a JSON file, and the backup never contains your API key.
+- **Local data and backups** – everything is stored in IndexedDB on the device. You can export to a JSON file and restore it, either by picking the file (e.g. from the iPhone Files app) or by pasting its JSON text. The backup never contains your API key.
 
 **Without an API key everything still works.** Each AI feature falls back to its simple rule: the progression above, the rule-based tips, and copying the current program as a starting point for the next one.
 
@@ -53,7 +53,7 @@ Requires Node.js 22.12 or newer.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # unit tests for the progression and weight rules
+npm test           # unit tests for the progression, weight and backup code
 npm run build      # production build in dist/ (includes manifest + service worker)
 npm run preview    # serve the production build at http://localhost:4173
 ```
@@ -61,14 +61,15 @@ npm run preview    # serve the production build at http://localhost:4173
 ## Add your own AI key (optional)
 
 1. Open the app → **Ayarlar / Settings** → **AI provider**.
-2. Tap a preset, or fill in any **OpenAI-compatible** API:
+2. Choose the provider type:
+   - **Anthropic (Claude)** calls Anthropic's Messages API directly. The default model is `claude-opus-5-5`, and you can change it. Get a key at [platform.claude.com](https://platform.claude.com/).
+   - **OpenAI-compatible**: tap a preset, or fill in any OpenAI-compatible API:
 
-   | Provider   | Base URL                       | Example model       |
-   |------------|--------------------------------|---------------------|
-   | OpenAI     | `https://api.openai.com/v1`    | `gpt-5-mini`        |
-   | Anthropic  | `https://api.anthropic.com/v1` | `claude-haiku-5-5`  |
-   | xAI        | `https://api.x.ai/v1`          | `grok-4`            |
-   | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-5-mini` |
+     | Provider   | Base URL                       | Example model       |
+     |------------|--------------------------------|---------------------|
+     | OpenAI     | `https://api.openai.com/v1`    | `gpt-5-mini`        |
+     | xAI        | `https://api.x.ai/v1`          | `grok-4`            |
+     | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-5-mini` |
 
    Model names change often, so check your provider's docs.
 3. Paste your API key and tap **Test connection**.
@@ -76,13 +77,13 @@ npm run preview    # serve the production build at http://localhost:4173
 How the key is handled:
 
 - It is stored **only in this browser's localStorage** on your device.
-- It is sent only to the base URL you entered.
+- It is sent only to the provider you chose.
 - It is never written to the repo, to the build, or to exported backups.
 
 Requirements and limits:
 
-- The provider must accept requests from a browser (CORS). OpenAI and OpenRouter do. For Anthropic, the app adds the required `anthropic-dangerous-direct-browser-access` header automatically.
-- Voice transcription needs an `/audio/transcriptions` endpoint (OpenAI: `whisper-1` or `gpt-4o-mini-transcribe`). If your provider has none, the browser's speech recognition or the text box still work.
+- The provider must accept requests from a browser (CORS). OpenAI and OpenRouter do. For Anthropic, the app sends the required `anthropic-dangerous-direct-browser-access` header.
+- Recorded-audio transcription needs an OpenAI-compatible `/audio/transcriptions` endpoint (OpenAI: `whisper-1` or `gpt-4o-mini-transcribe`). Anthropic has no speech-to-text, so with Anthropic (or a provider without that endpoint), the browser's speech recognition or the text box is used.
 - Anyone with access to your unlocked phone could read the key from the browser storage. Use a key with a low spending limit.
 
 ## Deploy (to open it on your iPhone)
@@ -120,7 +121,8 @@ npx vercel --prod
 | `src/weight.ts` | 7-day trend, weekly change, calorie rules and the weekly check |
 | `src/training.ts` | Opening a workout with targets, history lookup, example program |
 | `src/analysis.ts` | Weekly stats, rule-based tips, program progress |
-| `src/ai.ts` | Minimal client for OpenAI-compatible chat and transcription APIs |
+| `src/ai.ts` | Minimal client for Anthropic's Messages API and OpenAI-compatible chat and transcription APIs |
+| `src/backup.ts` | JSON backup export and import (file or pasted text) |
 | `src/coach.ts` | All AI prompts, with their replies validated |
 | `src/settings.tsx`, `src/i18n.ts` | Settings (localStorage) and Turkish/English texts |
 | `src/pages/*` | Training, program editor, workout, review, weight, analysis, settings |
@@ -154,7 +156,7 @@ iPhone ana ekranına eklenebilen, sade bir **antrenman ve kilo takip uygulaması
   - *Ağırlık:* "çift progresyon" kullanılır. Önce tüm setlerde tekrar aralığının üst sınırına ulaşırsın. Sonra ağırlık 2,5 kg artar (20 kg altındaysa 1 kg) ve tekrarlar aralığın alt sınırından yeniden başlar.
   - *AI anahtarı varsa:* "AI ile hedefleri ayarla" son antrenmanlarına bakar ve bugünün set, ağırlık ve tekrar hedeflerini belirler.
 - **Program sonu sesli değerlendirme:** neyi değiştirmek istediğini söylersin ("bench yerine incline, daha fazla sırt").
-  - Konuşmayı tarayıcı yazıya çevirir. Bu engelliyse (iPhone ana ekran uygulamalarında olabiliyor) uygulama sesi kaydeder ve AI sağlayıcının ses → yazı servisine gönderir. Yazı kutusu her zaman kullanılabilir.
+  - Konuşmayı tarayıcı yazıya çevirir. Bu engelliyse (iPhone ana ekran uygulamalarında olabiliyor) uygulama sesi kaydeder ve AI sağlayıcının ses → yazı servisine gönderir (Anthropic'te bu servis yok). Yazı kutusu her zaman kullanılabilir.
   - Ardından AI yeni programı hazırlar. Programı inceleyip kabul edersin, başlatmadan önce yine düzenleyebilirsin.
 - **Kilo takibi:** günde bir tartı kaydı, grafik ve yumuşatılmış trend (son 7 günün ortalaması). Haftalık değişimi ve başlangıçtan beri değişimi gösterir.
 - **Hedef ve kalori:** yağ yakma, koruma veya kas kazanma seçip günlük kalori hedefi girersin. Hedef haftada bir otomatik ayarlanır:
@@ -165,7 +167,7 @@ iPhone ana ekranına eklenebilen, sade bir **antrenman ve kilo takip uygulaması
   - antrenman, set ve hacim sayıları, güçlendiğin ya da zayıfladığın egzersizler, hedefine göre kilo trendi
   - basit kurallarla öneriler, isteğe bağlı AI değerlendirmesi
 - **Türkçe (varsayılan) ve İngilizce;** telefonun karanlık moduna otomatik uyum.
-- **Yerel veri ve yedek:** tüm veriler cihazdaki IndexedDB'de durur. JSON dosyasına yedek alıp geri yükleyebilirsin. Yedekte API anahtarı bulunmaz.
+- **Yerel veri ve yedek:** tüm veriler cihazdaki IndexedDB'de durur. JSON dosyasına yedek alabilirsin. Geri yüklemek için dosyayı seç (ör. iPhone'daki Dosyalar uygulamasından) ya da JSON metnini yapıştır. Yedekte API anahtarı bulunmaz.
 
 **API anahtarı olmadan da her şey çalışır.** Her AI özelliği kendi basit kuralına döner: yukarıdaki progresyon kuralları, kural tabanlı öneriler ve yeni program için mevcut programın kopyası.
 
@@ -180,13 +182,15 @@ npm run build    # dist/ klasörüne üretim derlemesi
 ### Kendi AI anahtarını ekle
 
 1. Uygulamada **Ayarlar → AI sağlayıcı** bölümünü aç.
-2. Hazır seçeneklerden birine dokun (OpenAI, Anthropic, xAI, OpenRouter) ya da OpenAI uyumlu herhangi bir API'nin adresini ve model adını yaz.
+2. Sağlayıcı türünü seç:
+   - **Anthropic (Claude):** doğrudan Anthropic'in Messages API'sini kullanır. Varsayılan model `claude-opus-5-5`, istersen değiştirebilirsin. Anahtarı [platform.claude.com](https://platform.claude.com/)'dan alabilirsin.
+   - **OpenAI uyumlu:** hazır seçeneklerden birine dokun (OpenAI, xAI, OpenRouter) ya da herhangi bir OpenAI uyumlu API'nin adresini ve model adını yaz.
 3. Anahtarını yapıştır ve **Bağlantıyı test et**'e dokun.
 
 Anahtarın güvenliği:
 
 - Anahtar **sadece telefonundaki tarayıcı depolamasında** saklanır.
-- Yalnızca senin girdiğin API adresine gönderilir.
+- Yalnızca senin seçtiğin sağlayıcıya gönderilir.
 - Kod deposuna, derlemeye ya da yedek dosyasına asla girmez.
 - Harcama limiti düşük bir anahtar kullanman önerilir.
 
