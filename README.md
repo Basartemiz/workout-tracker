@@ -34,6 +34,7 @@ A simple, mobile-first **Progressive Web App** for tracking workouts (with progr
   - simple rule-based tips, plus an optional AI check-in
 - **Turkish (default) and English**; automatic dark mode.
 - **Local data and backups** – everything is stored in IndexedDB on the device. You can export to a JSON file and restore it, either by picking the file (e.g. from the iPhone Files app) or by pasting its JSON text. The backup never contains your API key.
+- **Program source (optional)** – the app can follow a backup file on the web, so programs written on a computer reach the phone by themselves (see below).
 
 **Without an API key everything still works.** Each AI feature falls back to its simple rule: the progression above, the rule-based tips, and copying the current program as a starting point for the next one.
 
@@ -112,6 +113,22 @@ npx vercel --prod
 2. Tap **Share → Add to Home Screen**.
 3. Launch the app from the home screen. It runs full-screen and works offline.
 
+### Program source (sync link)
+
+Open the app once with `?sync=<address of a backup file>`, for example the raw address of a secret GitHub gist:
+
+```
+https://<you>.github.io/workout-tracker/?sync=https%3A%2F%2Fgist.githubusercontent.com%2F<user>%2F<gist id>%2Fraw%2Fprogram.json
+```
+
+- The file is a normal backup (Settings → Download backup) with an added `"updatedAt": "<ISO time>"`. Update the gist with a newer `updatedAt` to publish a change.
+- At every launch, and once a day while the app stays open, the app downloads the file. If its `updatedAt` is newer than the last one applied, it applies it and shows "Program güncellendi":
+  - on a device with no data yet, the whole backup is imported;
+  - otherwise programs are updated by name or added, and workouts from the file are added only for days the device has no workout for. Workouts logged on the device are never changed or deleted.
+- GitHub serves a gist's newest version up to about 5 minutes after it is updated.
+- **Add to Home Screen keeps the link.** An iPhone home-screen app does not share storage with Safari, and it opens at the manifest's `start_url`. So the manifest has no `start_url`: WebKit then uses the address of the page it was added from ([`ApplicationManifestParser.cpp`](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/applicationmanifest/ApplicationManifestParser.cpp), `parseStartURL`). The app also leaves `?sync=` in the address bar. The home-screen app therefore starts with the link, saves the source in its own storage and imports the data at first launch.
+- Settings shows the source and can remove it.
+
 ## How it's built
 
 | File | What it does |
@@ -123,6 +140,7 @@ npx vercel --prod
 | `src/analysis.ts` | Weekly stats, rule-based tips, program progress |
 | `src/ai.ts` | Minimal client for Anthropic's Messages API and OpenAI-compatible chat and transcription APIs |
 | `src/backup.ts` | JSON backup export and import (file or pasted text) |
+| `src/sync.ts` | Program source: the `?sync=` link, checking the file and merging it in |
 | `src/coach.ts` | All AI prompts, with their replies validated |
 | `src/settings.tsx`, `src/i18n.ts` | Settings (localStorage) and Turkish/English texts |
 | `src/pages/*` | Training, program editor, workout, review, weight, analysis, settings |
@@ -133,6 +151,7 @@ Libraries: React, React Router, Dexie (+ `dexie-react-hooks`, `dexie-export-impo
 
 - No backend, no analytics, no tracking.
 - Your data never leaves the device, except for the AI requests you trigger yourself. Those go to the provider you configured and contain your training and weight summaries.
+- With a program source set, the app only downloads that file. It never uploads anything to it.
 
 ## License
 
@@ -168,6 +187,7 @@ iPhone ana ekranına eklenebilen, sade bir **antrenman ve kilo takip uygulaması
   - basit kurallarla öneriler, isteğe bağlı AI değerlendirmesi
 - **Türkçe (varsayılan) ve İngilizce;** telefonun karanlık moduna otomatik uyum.
 - **Yerel veri ve yedek:** tüm veriler cihazdaki IndexedDB'de durur. JSON dosyasına yedek alabilirsin. Geri yüklemek için dosyayı seç (ör. iPhone'daki Dosyalar uygulamasından) ya da JSON metnini yapıştır. Yedekte API anahtarı bulunmaz.
+- **Program kaynağı (isteğe bağlı):** uygulamayı bir kez `?sync=<yedek dosyasının adresi>` ile açarsan (ör. gizli bir GitHub gist'in raw adresi), programlar her açılışta oradan güncellenir ve "Program güncellendi" yazar. Bu cihazda kaydettiğin antrenmanlar hiçbir zaman değiştirilmez ya da silinmez. Bu bağlantıdan **Ana Ekrana Ekle** yapılırsa kaynak korunur. Ayrıntılar İngilizce bölümde.
 
 **API anahtarı olmadan da her şey çalışır.** Her AI özelliği kendi basit kuralına döner: yukarıdaki progresyon kuralları, kural tabanlı öneriler ve yeni program için mevcut programın kopyası.
 

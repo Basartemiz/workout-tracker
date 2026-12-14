@@ -15,7 +15,10 @@ export default defineConfig({
         short_name: 'Antrenman',
         description: 'Workout, progressive overload and body-weight tracker',
         lang: 'tr',
-        start_url: '.',
+        // No start_url on purpose: the home-screen app then opens at the exact address it was added from (WebKit
+        // and Chrome use the page's address when start_url is missing), so a ?sync= link survives "Add to Home
+        // Screen" on iPhone. Set to undefined because the plugin would otherwise fill in its own start_url.
+        start_url: undefined,
         scope: '.',
         display: 'standalone',
         background_color: '#111827',

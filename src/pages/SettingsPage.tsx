@@ -3,6 +3,7 @@ import { askAi } from '../ai'
 import { exportBackup, importBackup } from '../backup'
 import { db, today } from '../db'
 import { useSettings, useT, type Provider } from '../settings'
+import { getSource, removeSource } from '../sync'
 
 // Model names change often: check your provider's docs for the current ones.
 const OPENAI_PRESETS = [
@@ -17,6 +18,7 @@ export default function SettingsPage() {
   const { settings, saveSettings } = useSettings()
   const [testMessage, setTestMessage] = useState('')
   const [pastedBackup, setPastedBackup] = useState('')
+  const [source, setSource] = useState(getSource)
   const isAnthropic = settings.provider === 'anthropic'
 
   const chooseOpenAiPreset = (preset: (typeof OPENAI_PRESETS)[number]) =>
@@ -55,6 +57,12 @@ export default function SettingsPage() {
     } catch (error) {
       alert(String(error))
     }
+  }
+
+  function removeProgramSource() {
+    if (!confirm(t('confirmRemoveSource'))) return
+    removeSource()
+    setSource(null)
   }
 
   async function deleteAllData() {
@@ -135,6 +143,17 @@ export default function SettingsPage() {
         </button>
         {testMessage && <p className="small">{testMessage}</p>}
       </div>
+
+      {source && (
+        <div className="card">
+          <h2>🔄 {t('programSource')}</h2>
+          <p className="muted small">{t('programSourceExplained')}</p>
+          <p className="small source">{source}</p>
+          <button className="btn danger-text" onClick={removeProgramSource}>
+            {t('removeSource')}
+          </button>
+        </div>
+      )}
 
       <div className="card">
         <h2>💾 {t('data')}</h2>

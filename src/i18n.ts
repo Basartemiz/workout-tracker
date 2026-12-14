@@ -137,6 +137,12 @@ const tr = {
   importDone: 'Yedek geri yüklendi.',
   deleteAllData: 'Tüm verileri sil',
   confirmDeleteAll: 'Tüm programlar, antrenmanlar ve kilolar silinecek. Emin misin?',
+  programSource: 'Program kaynağı',
+  programSourceExplained:
+    'Programlar bu adresten otomatik güncellenir. Bu cihazda kaydettiğin antrenmanlar hiçbir zaman değiştirilmez ya da silinmez.',
+  removeSource: 'Kaynağı kaldır',
+  confirmRemoveSource: 'Programlar artık bu adresten güncellenmeyecek. Kaldırılsın mı?',
+  programUpdated: 'Program güncellendi',
 }
 
 export type TKey = keyof typeof tr
@@ -272,6 +278,12 @@ const en: Record<TKey, string> = {
   importDone: 'Backup restored.',
   deleteAllData: 'Delete all data',
   confirmDeleteAll: 'All programs, workouts and weights will be deleted. Are you sure?',
+  programSource: 'Program source',
+  programSourceExplained:
+    'Programs are updated automatically from this address. Workouts you logged on this device are never changed or deleted.',
+  removeSource: 'Remove source',
+  confirmRemoveSource: 'Programs will no longer be updated from this address. Remove it?',
+  programUpdated: 'Program updated',
 }
 
 export type Language = 'tr' | 'en'
