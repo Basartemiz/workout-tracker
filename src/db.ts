@@ -18,8 +18,8 @@ export type Program = {
   weeks: number
   days: TrainingDay[]
   status: 'draft' | 'active' | 'done'
-  createdAt: string
-  review?: string // what the user said should change for the next program
+  createdAt: string // kept for the record (shown in backups)
+  review?: string // what the user asked to change for the next program, kept for the record
 }
 
 export type SetLog = { weight: number | null; reps: number | null; rir: number | null; done: boolean }
@@ -30,7 +30,7 @@ export type ExerciseLog = {
   repMax: number
   targetWeight: number | null
   targetReps: number
-  note: string // why this target was suggested
+  note: string // why this target was suggested; stored already translated, so it stays in the language of that day
   previous: SetLog[] // the sets from the last time this exercise was done
   sets: SetLog[]
 }
@@ -40,7 +40,7 @@ export type Session = {
   programId: number
   week: number // 1-based
   dayIndex: number // index into program.days
-  date: string // ISO timestamp
+  date: string // ISO timestamp of when the workout was first opened; used as the workout's date
   finished: boolean
   exercises: ExerciseLog[]
 }

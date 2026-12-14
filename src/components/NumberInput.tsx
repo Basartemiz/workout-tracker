@@ -18,7 +18,9 @@ export function NumberInput({ value, onChange, ...rest }: Props) {
   const [text, setText] = useState(value?.toString() ?? '')
   const [previousValue, setPreviousValue] = useState(value)
 
-  // If the value was changed from outside (not by typing here), show the new value.
+  // If the value was changed from outside (e.g. a target was filled in), show the new value,
+  // unless the typed text already means this value (e.g. "62," while typing "62,5").
+  // Updating state during render like this is React's recommended way to react to a changed prop.
   if (value !== previousValue) {
     setPreviousValue(value)
     if (value !== parse(text)) setText(value?.toString() ?? '')

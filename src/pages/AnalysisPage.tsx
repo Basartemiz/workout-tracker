@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { hasAiKey } from '../ai'
 import { ruleBasedTips, weeklyStats } from '../analysis'
 import { aiWeeklyAnalysis } from '../coach'
-import { signed, Stat } from '../components/Stat'
+import { Stat } from '../components/Stat'
+import { signed } from '../i18n'
 import { useT } from '../settings'
 
 const LAST_ANALYSIS_KEY = 'lastAiAnalysis' // the latest AI text is kept so it is still there next time

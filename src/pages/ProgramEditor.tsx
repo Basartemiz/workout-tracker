@@ -14,6 +14,7 @@ export default function ProgramEditor() {
   const { id } = useParams()
   const t = useT()
   const navigate = useNavigate()
+  // An editable local copy; it is only written to the database on Save.
   const [program, setProgram] = useState<Program | undefined>(() =>
     id === 'new'
       ? {
@@ -51,7 +52,10 @@ export default function ProgramEditor() {
       }
       draft.days = draft.days.filter((day) => day.exercises.length > 0)
     })
-    if (cleaned.name.trim() === '' || cleaned.days.length === 0) return alert(t('programInvalid'))
+    if (cleaned.name.trim() === '' || cleaned.days.length === 0) {
+      alert(t('programInvalid'))
+      return
+    }
     const savedId = await db.programs.put(cleaned)
     if (andStart) await startProgram(savedId!)
     navigate('/')
@@ -138,12 +142,13 @@ export default function ProgramEditor() {
           </div>
 
           {day.exercises.map((exercise, i) => {
-            // Ignores an empty field (keeps the old number).
-            const setNumber = (key: 'startSets' | 'maxSets' | 'repMin' | 'repMax') => (value: number | null) =>
-              value != null &&
+            // Returns the onChange handler for one number field. An empty field is ignored (the old number stays).
+            const setNumber = (key: 'startSets' | 'maxSets' | 'repMin' | 'repMax') => (value: number | null) => {
+              if (value == null) return
               edit((p) => {
                 p.days[d].exercises[i][key] = Math.round(value)
               })
+            }
             return (
               <div className="exercise-edit" key={i}>
                 <div className="row">

@@ -2,10 +2,11 @@ import { db, localDate, type Program, type Session, type SetLog } from './db'
 import { setsForWeek, suggestNext } from './progression'
 import type { T } from './settings'
 
-const sameExercise = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** Exercise names match regardless of upper/lower case and extra spaces. */
+export const sameExercise = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /** The most recent performances of an exercise (newest first), from any program. */
-export async function history(exerciseName: string, limit: number, excludeSessionId?: number) {
+export async function exerciseHistory(exerciseName: string, limit: number, excludeSessionId?: number) {
   const sessions = await db.sessions.orderBy('date').reverse().toArray()
   const result: { date: string; sets: SetLog[] }[] = []
   for (const session of sessions) {
@@ -18,15 +19,17 @@ export async function history(exerciseName: string, limit: number, excludeSessio
   return result
 }
 
-/** Opens the session for (week, day), creating it with progressive-overload targets if it does not exist yet. */
-export async function openSession(program: Program, week: number, dayIndex: number, t: T): Promise<number> {
-  const sessions = await db.sessions.where({ programId: program.id }).toArray()
-  const existing = sessions.find((s) => s.week === week && s.dayIndex === dayIndex)
+/** Returns the id of the session for (week, day), creating it with progressive-overload targets if it does not exist yet. */
+export async function findOrCreateSession(program: Program, week: number, dayIndex: number, t: T): Promise<number> {
+  const existing = await db.sessions
+    .where({ programId: program.id })
+    .filter((s) => s.week === week && s.dayIndex === dayIndex)
+    .first()
   if (existing) return existing.id!
 
   const exercises = await Promise.all(
     program.days[dayIndex].exercises.map(async (exercise) => {
-      const previous = (await history(exercise.name, 1))[0]?.sets ?? []
+      const previous = (await exerciseHistory(exercise.name, 1))[0]?.sets ?? []
       const target = suggestNext(previous, exercise.repMin, exercise.repMax)
       const setCount = setsForWeek(exercise, week, program.weeks)
       return {
@@ -63,6 +66,7 @@ export async function startProgram(id: number) {
 
 /** A ready-made push/pull/legs program so you can start right away. */
 export function exampleProgram(): Program {
+  // exercise(name, sets in week 1, sets in the last week, lowest reps, highest reps)
   const exercise = (name: string, startSets: number, maxSets: number, repMin: number, repMax: number) => ({
     name,
     startSets,

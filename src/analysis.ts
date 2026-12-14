@@ -1,6 +1,8 @@
 import { daysBetween, db, localDate, today, type Program, type Session, type SetLog } from './db'
 import { bestSet, estimated1RM } from './progression'
 import type { T } from './settings'
+import { signed } from './i18n'
+import { sameExercise } from './training'
 import { calorieChange, weeklyChange, withTrend } from './weight'
 
 export type WeeklyStats = Awaited<ReturnType<typeof weeklyStats>>
@@ -10,7 +12,7 @@ const volume = (sets: SetLog[]) => Math.round(sets.reduce((sum, set) => sum + (s
 
 /** Best estimated 1RM of an exercise in a session (0 if it was not done). */
 function best1RM(session: Session | undefined, name: string): number {
-  const set = bestSet(session?.exercises.find((e) => e.name === name)?.sets ?? [])
+  const set = bestSet(session?.exercises.find((e) => sameExercise(e.name, name))?.sets ?? [])
   return set ? estimated1RM(set) : 0
 }
 
@@ -31,9 +33,10 @@ export async function weeklyStats() {
   for (const name of new Set(thisWeek.flatMap((s) => s.exercises.map((e) => e.name)))) {
     const now = Math.max(...thisWeek.map((s) => best1RM(s, name)))
     const before = best1RM(
-      sessions.find((s) => daysAgo(s) >= 7 && s.exercises.some((e) => e.name === name)),
+      sessions.find((s) => daysAgo(s) >= 7 && s.exercises.some((e) => sameExercise(e.name, name))),
       name,
     )
+    // A change of less than 1% counts as "the same".
     if (before > 0 && now > before * 1.01) stronger.push(name)
     if (before > 0 && now < before * 0.99) weaker.push(name)
   }
@@ -67,7 +70,7 @@ export function ruleBasedTips(stats: WeeklyStats, t: T): string[] {
   if (stats.weighInsThisWeek < 3) tips.push(t('tip_weighMore'))
   if (stats.goal && stats.weeklyKgChange != null) {
     const change = calorieChange(stats.goal, stats.weeklyKgChange)
-    tips.push(change === 0 ? t('tip_weightOnTrack') : t('tip_weightOffTrack', { change: (change > 0 ? '+' : '') + change }))
+    tips.push(change === 0 ? t('tip_weightOnTrack') : t('tip_weightOffTrack', { change: signed(change, 0) }))
   }
   return tips.length > 0 ? tips : [t('tip_keepGoing')]
 }
@@ -77,7 +80,7 @@ export async function programProgress(program: Program) {
   const sessions = (await db.sessions.where({ programId: program.id }).sortBy('date')).filter((s) => s.finished)
   const names = [...new Set(program.days.flatMap((day) => day.exercises.map((e) => e.name)))]
   return names.map((name) => {
-    const bests = sessions.map((s) => bestSet(s.exercises.find((e) => e.name === name)?.sets ?? [])).filter((set) => set != null)
+    const bests = sessions.map((s) => bestSet(s.exercises.find((e) => sameExercise(e.name, name))?.sets ?? [])).filter((set) => set != null)
     return { name, first: bests[0], last: bests.at(-1) }
   })
 }

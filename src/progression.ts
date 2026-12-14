@@ -36,7 +36,8 @@ export function suggestNext(previous: SetLog[], repMin: number, repMax: number):
   const weight = Math.max(...done.map((set) => set.weight!))
   const fewestReps = Math.min(...done.filter((set) => set.weight === weight).map((set) => set.reps!))
 
-  if (fewestReps >= repMax) return { weight: weight + (weight < 20 ? 1 : 2.5), reps: repMin, reason: 'increase' }
+  const jump = weight < 20 ? 1 : 2.5 // small jumps for light dumbbells and cables
+  if (fewestReps >= repMax) return { weight: weight + jump, reps: repMin, reason: 'increase' }
   if (fewestReps >= repMin) return { weight, reps: fewestReps + 1, reason: 'addRep' }
   return { weight, reps: repMin, reason: 'repeat' }
 }

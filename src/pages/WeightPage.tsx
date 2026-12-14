@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts'
 import { NumberInput } from '../components/NumberInput'
-import { signed, Stat } from '../components/Stat'
+import { Stat } from '../components/Stat'
+import { signed } from '../i18n'
 import { db, today, type Goal, type Nutrition } from '../db'
 import { useT } from '../settings'
 import { GOAL_OFFSET, runWeeklyCalorieCheck, startingCalories, weeklyChange, withTrend, type TrendPoint } from '../weight'
@@ -52,7 +53,7 @@ export default function WeightPage() {
 
       {points.length > 1 && <WeightChart points={points.slice(-90)} />}
 
-      <GoalCard nutrition={nutrition} latestKg={latest?.trend} />
+      <GoalCard nutrition={nutrition} trendKg={latest?.trend} />
 
       {points.length > 0 && <h2>{t('entries')}</h2>}
       {points
@@ -98,18 +99,19 @@ function WeightChart({ points }: { points: TrendPoint[] }) {
 }
 
 /** Goal (cut / maintain / bulk), daily calorie target and the history of weekly calorie checks. */
-function GoalCard({ nutrition, latestKg }: { nutrition?: Nutrition; latestKg?: number }) {
+function GoalCard({ nutrition, trendKg }: { nutrition?: Nutrition; trendKg?: number }) {
   const t = useT()
 
   // Any manual change restarts the weekly clock, so the next automatic check is 7 days later.
-  const save = (changes: Partial<Nutrition>) =>
-    db.nutrition.put({ id: 1, goal: 'maintain', calories: 2500, checks: [], ...nutrition, ...changes, lastCheck: today() })
+  const save = (goal: Goal, calories: number) => db.nutrition.put({ id: 1, checks: [], ...nutrition, goal, calories, lastCheck: today() })
 
   function chooseGoal(goal: Goal) {
-    const calories = nutrition
-      ? nutrition.calories + GOAL_OFFSET[goal] - GOAL_OFFSET[nutrition.goal] // keep the same "maintenance" underneath
-      : startingCalories(goal, latestKg ?? 75)
-    save({ goal, calories })
+    if (nutrition) {
+      const maintenance = nutrition.calories - GOAL_OFFSET[nutrition.goal]
+      save(goal, maintenance + GOAL_OFFSET[goal])
+    } else {
+      save(goal, startingCalories(goal, trendKg ?? 75)) // assume 75 kg until the first weigh-in
+    }
   }
 
   return (
@@ -127,7 +129,13 @@ function GoalCard({ nutrition, latestKg }: { nutrition?: Nutrition; latestKg?: n
         <>
           <label className="field">
             {t('dailyCalories')}
-            <NumberInput inputMode="numeric" value={nutrition.calories} onChange={(calories) => calories && save({ calories })} />
+            <NumberInput
+              inputMode="numeric"
+              value={nutrition.calories}
+              onChange={(calories) => {
+                if (calories) save(nutrition.goal, calories)
+              }}
+            />
           </label>
           <p className="muted small">{t(`goalRule_${nutrition.goal}`)}</p>
           {nutrition.checks

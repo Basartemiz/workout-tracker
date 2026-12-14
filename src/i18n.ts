@@ -265,6 +265,10 @@ const en: Record<TKey, string> = {
 export type Language = 'tr' | 'en'
 
 export function translate(language: Language, key: TKey, vars: Record<string, string | number> = {}): string {
-  const text = (language === 'en' ? en : tr)[key]
-  return Object.entries(vars).reduce((result, [name, value]) => result.replaceAll(`{${name}}`, String(value)), text)
+  let text = (language === 'en' ? en : tr)[key]
+  for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, String(value))
+  return text
 }
+
+/** A number with its sign: "+0.4", "-1.2", "0.0". */
+export const signed = (value: number, digits = 1) => (value > 0 ? '+' : '') + value.toFixed(digits)

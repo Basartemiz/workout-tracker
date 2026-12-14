@@ -16,12 +16,13 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
   const { language } = useSettings().settings
   const [status, setStatus] = useState<'idle' | 'listening' | 'transcribing'>('idle')
   const [error, setError] = useState('')
-  const stop = useRef(() => {})
+  const stopListening = useRef(() => {}) // stops whichever is running: speech recognition or the recorder
 
   function listenWithBrowser() {
     const recognition = new SpeechRecognition()
     recognition.lang = language === 'tr' ? 'tr-TR' : 'en-US'
     recognition.continuous = true
+    // Only the results that are new since the last event (results[i][0] is the best guess for phrase i).
     recognition.onresult = (event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }>> }) =>
       onText(
         Array.from(event.results)
@@ -30,15 +31,18 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
           .join(' '),
       )
     recognition.onerror = (event: { error: string }) => {
+      if (event.error === 'aborted') return // we stopped it ourselves
       // Speech recognition is often blocked in home-screen apps on iPhone: fall back to recording.
-      if (event.error !== 'aborted' && event.error !== 'no-speech' && hasAiKey()) recordAndTranscribe()
-      else if (event.error !== 'aborted') setError(t('voiceError', { error: event.error }))
+      if (event.error !== 'no-speech' && hasAiKey()) recordAndTranscribe()
+      else setError(t('voiceError', { error: event.error }))
     }
     const stopRecognition = () => recognition.stop()
-    // Only go back to idle if we did not switch to recording in the meantime.
-    recognition.onend = () => stop.current === stopRecognition && setStatus('idle')
+    // onend also fires after we fell back to recording; then stopListening points at the recorder and we stay busy.
+    recognition.onend = () => {
+      if (stopListening.current === stopRecognition) setStatus('idle')
+    }
     recognition.start()
-    stop.current = stopRecognition
+    stopListening.current = stopRecognition
     setStatus('listening')
   }
 
@@ -59,7 +63,7 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
         setStatus('idle')
       }
       recorder.start()
-      stop.current = () => recorder.stop()
+      stopListening.current = () => recorder.stop()
       setStatus('listening')
     } catch (e) {
       setError(String(e))
@@ -80,7 +84,7 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
         type="button"
         className={status === 'listening' ? 'btn danger big' : 'btn big'}
         disabled={status === 'transcribing'}
-        onClick={status === 'listening' ? () => stop.current() : start}
+        onClick={status === 'listening' ? () => stopListening.current() : start}
       >
         {status === 'listening' ? `⏹ ${t('stopRecording')}` : status === 'transcribing' ? t('transcribing') : `🎤 ${t('speak')}`}
       </button>

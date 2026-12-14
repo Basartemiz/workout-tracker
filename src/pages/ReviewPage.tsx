@@ -24,15 +24,13 @@ export default function ReviewPage() {
 
   const generate = async () => {
     setNext(undefined)
-    if (!hasAiKey()) return setNext({ program: copyProgram(program), summary: t('noAiCopied') })
+    if (!hasAiKey()) {
+      setNext({ program: copyProgram(program), summary: t('noAiCopied') })
+      return
+    }
     setMessage(t('aiThinking'))
     try {
-      const progressText = progress.map((p) => ({
-        exercise: p.name,
-        firstBestSet: p.first && formatSet(p.first),
-        lastBestSet: p.last && formatSet(p.last),
-      }))
-      setNext(await aiNextProgram(program, progressText, feedback))
+      setNext(await aiNextProgram(program, progress, feedback))
       setMessage('')
     } catch (error) {
       setMessage(`${t('aiFailed')} ${error}`)
@@ -41,8 +39,12 @@ export default function ReviewPage() {
 
   const finish = async (nextProgram?: Program) => {
     await db.programs.update(program.id!, { status: 'done', review: feedback })
-    if (!nextProgram) return navigate('/')
-    navigate(`/program/${await db.programs.add(nextProgram)}`) // open the editor for a final check, then start
+    if (nextProgram) {
+      const newId = await db.programs.add(nextProgram)
+      navigate(`/program/${newId}`) // the editor, for a final check before starting
+    } else {
+      navigate('/')
+    }
   }
 
   return (

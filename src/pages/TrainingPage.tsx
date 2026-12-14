@@ -3,13 +3,17 @@ import { Link, useNavigate } from 'react-router'
 import { db, type Program } from '../db'
 import { targetRir } from '../progression'
 import { useT } from '../settings'
-import { nextWorkout, openSession, startProgram } from '../training'
+import { findOrCreateSession, nextWorkout, startProgram } from '../training'
 
 export default function TrainingPage() {
   const t = useT()
   const programs = useLiveQuery(() => db.programs.reverse().toArray())
   const active = programs?.find((program) => program.status === 'active')
   const others = programs?.filter((program) => program !== active) ?? []
+
+  function deleteProgram(program: Program) {
+    if (confirm(t('confirmDelete'))) db.programs.delete(program.id!)
+  }
 
   async function start(program: Program) {
     if (active && !confirm(t('confirmReplaceActive', { name: active.name }))) return
@@ -42,7 +46,7 @@ export default function TrainingPage() {
           <Link className="btn small" to={`/program/${program.id}`}>
             {t('edit')}
           </Link>
-          <button className="btn small" onClick={() => confirm(t('confirmDelete')) && db.programs.delete(program.id!)}>
+          <button className="btn small" onClick={() => deleteProgram(program)}>
             🗑
           </button>
         </div>
@@ -59,7 +63,7 @@ function ActiveProgram({ program }: { program: Program }) {
   const next = nextWorkout(program, sessions)
 
   async function open(week: number, dayIndex: number) {
-    navigate(`/session/${await openSession(program, week, dayIndex, t)}`)
+    navigate(`/session/${await findOrCreateSession(program, week, dayIndex, t)}`)
   }
 
   const weeks = Array.from({ length: program.weeks }, (_, i) => i + 1)

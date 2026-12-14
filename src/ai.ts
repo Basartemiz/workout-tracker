@@ -32,6 +32,7 @@ export async function askAi(system: string, user: string): Promise<string> {
 /** Like askAi, but the reply must be a JSON object, which is parsed and returned. */
 export async function askAiJson<T>(system: string, user: string): Promise<T> {
   const reply = await askAi(system + '\nReply with a single JSON object only, no markdown.', user)
+  // Cut away any text or ```json fences around the object.
   return JSON.parse(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1))
 }
 

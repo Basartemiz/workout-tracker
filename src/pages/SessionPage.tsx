@@ -8,6 +8,7 @@ import { aiSessionTargets } from '../coach'
 import { db, type ExerciseLog, type Session } from '../db'
 import { formatSet, targetRir } from '../progression'
 import { useT } from '../settings'
+import { sameExercise } from '../training'
 
 type ChangeExercise = (recipe: (draft: ExerciseLog) => void) => void
 
@@ -16,7 +17,7 @@ export default function SessionPage() {
   const { id } = useParams()
   const t = useT()
   const navigate = useNavigate()
-  const [session, setSession] = useState<Session>()
+  const [session, setSession] = useState<Session>() // local copy so typing is instant; each change is also saved
   const [aiMessage, setAiMessage] = useState('')
   const program = useLiveQuery(async () => session && db.programs.get(session.programId), [session?.programId])
 
@@ -26,8 +27,9 @@ export default function SessionPage() {
 
   if (!session || !program) return null
 
-  const change = (recipe: (draft: Session) => void) => {
-    const next = produce(session, recipe)
+  /** Applies a change to the session (by default the one on screen), shows it and saves it. */
+  const change = (recipe: (draft: Session) => void, base: Session = session) => {
+    const next = produce(base, recipe)
     setSession(next)
     db.sessions.put(next)
   }
@@ -36,18 +38,21 @@ export default function SessionPage() {
     setAiMessage(t('aiThinking'))
     try {
       const suggestions = await aiSessionTargets(session, program)
+      // Sets may have been logged while the AI was thinking, so apply the suggestions to the latest saved version.
+      const latest = (await db.sessions.get(session.id!))!
       change((s) => {
         for (const suggestion of suggestions) {
-          const exercise = s.exercises.find((e) => e.name === suggestion.name)
+          const exercise = s.exercises.find((e) => sameExercise(e.name, suggestion.name))
           if (!exercise) continue
           exercise.targetWeight = suggestion.weight
           exercise.targetReps = suggestion.reps
           exercise.note = `🤖 ${suggestion.note}`
+          // Add sets up to the AI's count, or drop unfinished sets from the end (sets already done are kept).
           while (exercise.sets.length < suggestion.sets) exercise.sets.push({ weight: null, reps: null, rir: null, done: false })
-          while (exercise.sets.length > Math.max(1, suggestion.sets) && !exercise.sets.at(-1)!.done) exercise.sets.pop()
+          while (exercise.sets.length > suggestion.sets && !exercise.sets.at(-1)!.done) exercise.sets.pop()
           for (const set of exercise.sets) if (!set.done) set.weight = suggestion.weight
         }
-      })
+      }, latest)
       setAiMessage('')
     } catch (error) {
       setAiMessage(`${t('aiFailed')} ${error}`)

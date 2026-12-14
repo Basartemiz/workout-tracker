@@ -39,9 +39,19 @@ export const startingCalories = (goal: Goal, kg: number) => Math.round((kg * 33 
  * Returns the calorie change (0 = keep calories as they are).
  */
 export function calorieChange(goal: Goal, weeklyKg: number): number {
-  if (goal === 'cut') return weeklyKg > -0.2 ? -CALORIE_STEP : weeklyKg < -1 ? CALORIE_STEP : 0
-  if (goal === 'bulk') return weeklyKg < 0.1 ? CALORIE_STEP : weeklyKg > 0.5 ? -CALORIE_STEP : 0
-  return weeklyKg > 0.25 ? -CALORIE_STEP : weeklyKg < -0.25 ? CALORIE_STEP : 0
+  if (goal === 'cut') {
+    if (weeklyKg > -0.2) return -CALORIE_STEP // losing too slowly
+    if (weeklyKg < -1) return CALORIE_STEP // losing too fast
+  }
+  if (goal === 'bulk') {
+    if (weeklyKg < 0.1) return CALORIE_STEP // gaining too slowly
+    if (weeklyKg > 0.5) return -CALORIE_STEP // gaining too fast
+  }
+  if (goal === 'maintain') {
+    if (weeklyKg > 0.25) return -CALORIE_STEP // drifting up
+    if (weeklyKg < -0.25) return CALORIE_STEP // drifting down
+  }
+  return 0
 }
 
 /** Runs the calorie check once every 7 days, if there are recent weigh-ins to judge from. */
@@ -52,7 +62,8 @@ export async function runWeeklyCalorieCheck() {
   const points = withTrend(await db.weights.toArray())
   const weeklyKg = weeklyChange(points)
   const lastWeighIn = points.at(-1)
-  if (weeklyKg == null || !lastWeighIn || daysBetween(lastWeighIn.date, today()) > 3) return
+  const weighedInRecently = lastWeighIn && daysBetween(lastWeighIn.date, today()) <= 3 // don't judge from old data
+  if (weeklyKg == null || !weighedInRecently) return
 
   const calories = nutrition.calories + calorieChange(nutrition.goal, weeklyKg)
   const check = { date: today(), weeklyKg, from: nutrition.calories, to: calories }

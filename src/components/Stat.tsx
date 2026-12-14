@@ -7,6 +7,3 @@ export function Stat({ label, value }: { label: string; value: string }) {
     </div>
   )
 }
-
-/** "+0.4" / "-1.2" / "0.0" */
-export const signed = (value: number, digits = 1) => (value > 0 ? '+' : '') + value.toFixed(digits)
